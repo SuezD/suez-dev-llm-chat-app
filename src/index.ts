@@ -1,7 +1,8 @@
 import { Env, ChatMessage } from "./types";
 import ABOUT_SUEZ from "./about-suez.md";
+import { normalizeChatStream } from "./stream";
 
-const MODEL_ID = "@cf/meta/llama-3.1-8b-instruct-fp8";
+const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 
 const SYSTEM_PROMPT = `
 You are Suez AI, an AI version of Suez on her personal website.
@@ -127,16 +128,17 @@ async function handleChatRequest(
 		    },
 		    ...conversation,
 		  ],
-		  max_tokens: 1024,
+		  max_completion_tokens: 1024,
+		  chat_template_kwargs: { enable_thinking: false },
 		  stream: true,
-		} satisfies AiTextGenerationInput & { stream: true };
+		} satisfies ChatCompletionsMessagesInput & { stream: true };
 		
 		const stream = await env.AI.run<typeof MODEL_ID>(
 		  MODEL_ID,
 		  inputs,
 		);
 		
-		return new Response(stream, {
+		return new Response(normalizeChatStream(stream), {
 		  headers: {
 		    ...corsHeaders,
 		    "content-type": "text/event-stream; charset=utf-8",
